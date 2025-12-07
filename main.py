@@ -1,13 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import google.generativeai as genai
+from openai import OpenAI
 import os
 
 app = FastAPI()
 
-# Configure Gemini API key
-genai.configure(api_key=os.environ["GEMINI_API_KEY"])
+# OpenAI API Key
+client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
 # Input model
 class Question(BaseModel):
@@ -28,33 +28,28 @@ def home():
 @app.post("/ask")
 def ask(data: Question):
 
-    prompt = prompt = f"""
-Explain the following term in a simple and clear way suitable for students.
-Include:
+    prompt = f"""
+Explain the following term for students:
 
-1. Definition: Simple and clear (1–2 sentences)
-2. Explanation: Easy to understand (3-4 sentences)
-3. Daily Life Example: One practical example
-4. Summary: A short 2-line summary
+1. Definition (1–2 sentences)
+2. Explanation (3–4 sentences)
+3. Daily Life Example
+4. Summary (2 lines)
 
 Term: {data.question}
 """
 
-
     try:
-        model = genai.GenerativeModel("gemini-2.0-flash")
-        response = model.generate_content(prompt)
+        response = client.chat.completions.create(
+            model="gpt-4.1-mini",
+            messages=[
+                {"role": "user", "content": prompt}
+            ]
+        )
 
-        return {"answer": response.text}
+        answer = response.choices[0].message["content"]
+
+        return {"answer": answer}
 
     except Exception as e:
         return {"error": str(e)}
-
-
-
-
-
-
-
-
-
